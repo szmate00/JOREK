@@ -73,6 +73,7 @@ module phys_module
   real*8  :: sheath_Lambda        !< Floating sheath potential drop in units of Te/e (model600 bcs%floating_u, bcs%sheath_u)
   real*8  :: sheath_V_wall        !< Wall potential in volts (model600 bcs%floating_u, bcs%sheath_u)
   real*8  :: sheath_j_ion_slope   !< bcs%sheath_u characteristic: slope beyond floating on the ion side, f = 1 - e^x - s*x for x < 0 (0: hard ion saturation)
+  logical :: sheath_exb           !< bcs%sheath_u: the ion flux of the sheath current includes the outward ExB flow, n*(c_s|b_n| + max(vE.n,0))
   real*8  :: sheath_j_e_slope     !< bcs%sheath_u characteristic: slope beyond electron saturation, f = 1 - e^Lambda - s_e*(x - Lambda) for x > Lambda (0: hard cap)
   real*8  :: SDN_threshold        !< threshold, in absolute psi, for a symmetric-double-null grid construction
   integer :: rst_format           !< 0 == old format, 1 == new format for restart file

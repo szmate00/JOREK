@@ -98,6 +98,7 @@ subroutine preset_parameters
   sheath_Lambda         = 3.d0   ! floating sheath drop, e*Phi/Te
   sheath_V_wall         = 0.d0   ! wall potential [V]
   sheath_j_ion_slope    = 0.d0   ! bcs%sheath_u characteristic: 1 = tangent continuation beyond floating
+  sheath_exb            = .true. ! bcs%sheath_u: ExB ion flux in the sheath current (Bohm inequality: outflow only)
   sheath_j_e_slope      = 0.d0   ! bcs%sheath_u characteristic: exp(sheath_Lambda) = tangent continuation beyond electron saturation
 
   amix                 = 0.d0

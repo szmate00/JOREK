@@ -211,7 +211,7 @@ namelist /in1/  tstep, nstep, tstep_n, nstep_n,                     &
                 find_RZ_nearby_iter, find_RZ_nearby_tol,            &
                 min_sheath_angle, bcs, part_kill_ratio,             &
                 sheath_Lambda, sheath_V_wall,                       &
-                sheath_j_ion_slope, sheath_j_e_slope,               &
+                sheath_j_ion_slope, sheath_j_e_slope, sheath_exb,   &
                 use_sc, add_sources_in_sc, visco_sc_num,            &
                 D_perp_sc_num, D_par_sc_num, ZK_perp_sc_num,        &
                 ZK_par_sc_num, ZK_i_perp_sc_num, ZK_i_par_sc_num,   &
@@ -298,6 +298,9 @@ if (my_id .eq. 0) then
                   / (central_mass * ATOMIC_MASS_UNIT) - 1.d0) .gt. 1.d-6 ) then
       write(*,*) 'ERROR: bcs%sheath_u: tauIC must be its physical value 1/a_n = m_i/(2 e F0 sqrt(mu0 rho0)) so that Ohm''s law and the sheath exponent use the same e*Phi/Te, EXITING!'
       stop
+    endif
+    if ( sheath_exb ) then
+      write(*,*) 'WARNING: bcs%sheath_u with sheath_exb: the sheath current counts the outward ExB ion flux; the Mach-1 and heat rows of this branch use the parallel flux only'
     endif
     if ( keep_current_prof ) then
       write(*,*) 'ERROR: bcs%sheath_u with keep_current_prof: the current source is an EMF in the wall Ohm row, EXITING!'

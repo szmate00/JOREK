@@ -840,6 +840,7 @@ write(*,'(1x,a)',advance='no') ' USE_DOMM            : '
   if ( any(bcs(:)%sheath_u) ) then
     write(*,REAL_FMT) 'sheath_j_ion_slope    ', sheath_j_ion_slope
     write(*,REAL_FMT) 'sheath_j_e_slope      ', sheath_j_e_slope
+    write(*,LOGI_FMT) 'sheath_exb            ', sheath_exb
     write(*,'(1X,A,30I3)') 'sheath_u on boundary types:  ', pack( (/ (i, i=1,max_bnd_types) /), bcs(:)%sheath_u )
   endif
 

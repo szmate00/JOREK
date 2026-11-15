@@ -62,6 +62,7 @@ real*8     :: grad_t(2), B0_R, B0_Z, factor_cs_bnd_integral
 logical    :: su_on                                              ! sheath edge term (bcs%sheath_u) on this edge
 real*8     :: su_bn(2), sj_an, sj_csat, sj_CT, sj_CV, sj_jsat, sj_ut, sj_G   ! normalisation, j_sat, u - C_V*V_wall, R*B_pol.n*dl
 real*8     :: sc_x, sc_ex, sc_f, sc_dfdu, sc_dfdTe, sc_res, sc_Tc, sc_dTc, sc_drc   ! the characteristic and its derivatives
+real*8     :: se_orient, se_vEn, se_flux, se_dus                 ! ExB ion flux of the sheath current (sheath_exb): orientation, vE.n, flux, d/du_s
 logical    :: xpoint2
 integer    :: n_tor_local 
 logical    :: apply_natural_bc(0:n_var)
@@ -377,6 +378,16 @@ do ms=1, n_gauss
         sc_dfdTe = sc_dfdTe - sheath_j_e_slope * sj_an * sj_ut / (2.d0*sc_Tc**2) * sc_dTc
       endif
       sc_res  = eq_g(mp,var_zj,ms) - sj_jsat * sc_f
+      ! --- ExB ion flux (sheath_exb): J_sh gains e*n*max(vE.n,0); in the measure of the edge term (F0*J*R*dl, the
+      ! --- parallel ion flux there is -c_sat*rho*c_s|b_n|*R*dl) this is -c_sat*rho*max(vE.n,0)*R*dl, with
+      ! --- vE.n = -orient*R*u_s/dl for v_E = (-R u_Z, +R u_R) and the edge tangent (x_s, y_s)/dl.
+      se_orient = sign(1.d0, y_s(ms)*normal(1) - x_s(ms)*normal(2))
+      se_vEn    = - se_orient * BigR * eq_s(mp,var_u,ms) / dl
+      se_flux   = 0.d0 ; se_dus = 0.d0
+      if ( sheath_exb .and. (se_vEn .gt. 0.d0) ) then
+        se_flux = - sj_csat * r0_corr * se_vEn * BigR * dl               ! added to F (per unit edge parameter, without v)
+        se_dus  = + sj_csat * r0_corr * se_orient * BigR**2              ! dF/d(u_s)
+      endif
     endif
 
     do i=1,2                ! loop over nodes
@@ -396,7 +407,7 @@ do ms=1, n_gauss
           endif
 
           ! --- Sheath wall current (bcs%sheath_u): edge term of the vorticity row, F = + v*(zj - j_sh)*G
-          rhs_ij(var_u) = + v * sc_res * sj_G * tstep
+          rhs_ij(var_u) = ( + v * sc_res * sj_G + v * se_flux ) * tstep
 
           ! --- Most B.C.s need vpar
           if (with_vpar) then
@@ -478,8 +489,10 @@ do ms=1, n_gauss
                 ! --- (amat is assigned per (k,l,in), never accumulated). The zj column is what makes the (u,zj)
                 ! --- coupling the transpose of the induction coupling; it must never be lagged or dropped.
                 amat(var_u,var_zj)  = - v * psi * sj_G * theta * tstep
-                amat(var_u,var_u)   = + v * sj_jsat * sc_dfdu * psi * sj_G * theta * tstep
-                amat(var_u,var_rho) = + v * sj_csat * normal_sign * cs0 / Btot * sc_f * sc_drc * rho * sj_G * theta * tstep
+                amat(var_u,var_u)   = + v * sj_jsat * sc_dfdu * psi * sj_G * theta * tstep   &
+                                      - v * se_dus * psi_s * theta * tstep                  ! ExB ion flux, u_s column
+                amat(var_u,var_rho) = + v * sj_csat * normal_sign * cs0 / Btot * sc_f * sc_drc * rho * sj_G * theta * tstep &
+                                      - v * ( se_flux / r0_corr ) * sc_drc * rho * theta * tstep   ! ExB ion flux, rho column
                 if (with_TiTe) then
                   amat(var_u,var_Ti)  = + v * sj_csat * r0_corr * normal_sign / Btot * sc_f * cs_Ti * sj_G * theta * tstep
                   amat(var_u,var_Te)  = + v * ( sj_csat * r0_corr * normal_sign / Btot * sc_f * cs_Te &
