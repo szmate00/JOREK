@@ -1211,7 +1211,7 @@ do i=1,n_vertex_max
           endif
 
           ! --- Particle diffusivities
-          D_prof         = get_dperp (psi_norm)
+          D_prof         = get_dperp (psi_norm, y_g(ms, mt))
           V_prof_pinch   = get_vpinch(psi_norm) * sign(1.d0,psi_bnd-psi_axis)
           psi_grad2      = ps0_x**2 + ps0_y**2
           if (psi_grad2 < 1.d-30) psi_grad2 = 1.d-30
@@ -1253,18 +1253,18 @@ do i=1,n_vertex_max
           ! --- Perpendicular heat diffusivities
           if ( with_TiTe ) then
             if (use_zkperp_times_density) then
-              ZKi_prof = get_zk_iperp(psi_norm) * max(r0,zkperp_density_floor)
-              ZKe_prof = get_zk_eperp(psi_norm) * max(r0,zkperp_density_floor)
+              ZKi_prof = get_zk_iperp(psi_norm, y_g(ms,mt)) * max(r0,zkperp_density_floor)
+              ZKe_prof = get_zk_eperp(psi_norm, y_g(ms,mt)) * max(r0,zkperp_density_floor)
               if (r0 .gt. zkperp_density_floor) then
-                dZKi_prof_drho = get_zk_iperp(psi_norm)
-                dZKe_prof_drho = get_zk_eperp(psi_norm)
+                dZKi_prof_drho = get_zk_iperp(psi_norm, y_g(ms,mt))
+                dZKe_prof_drho = get_zk_eperp(psi_norm, y_g(ms,mt))
               else
                 dZKi_prof_drho = 0.d0
                 dZKe_prof_drho = 0.d0
               endif
             else
-              ZKi_prof = get_zk_iperp(psi_norm)
-              ZKe_prof = get_zk_eperp(psi_norm)
+              ZKi_prof = get_zk_iperp(psi_norm, y_g(ms,mt))
+              ZKe_prof = get_zk_eperp(psi_norm, y_g(ms,mt))
               dZKi_prof_drho = 0.d0
               dZKe_prof_drho = 0.d0
             endif
@@ -1276,14 +1276,14 @@ do i=1,n_vertex_max
                                  tanh((psi_norm-ZK_e_perp_num_tanh_psin)/ZK_e_perp_num_tanh_sig))
           else
             if (use_zkperp_times_density) then
-              ZK_prof = get_zkperp(psi_norm) * max(r0,zkperp_density_floor)
+              ZK_prof = get_zkperp(psi_norm, y_g(ms,mt)) * max(r0,zkperp_density_floor)
               if (r0 .gt. zkperp_density_floor) then
-                dZK_prof_drho = get_zkperp(psi_norm)
+                dZK_prof_drho = get_zkperp(psi_norm, y_g(ms,mt))
               else
                 dZK_prof_drho = 0.d0
               endif
             else
-              ZK_prof = get_zkperp(psi_norm)
+              ZK_prof = get_zkperp(psi_norm, y_g(ms,mt))
               dZK_prof_drho = 0.d0
             endif
             ZK_perp_num_psin = ZK_perp_num +                                                  &
@@ -5740,20 +5740,21 @@ end subroutine construct_pressure
 ! Subroutine which calculates radiation rates
 subroutine construct_radiation_parameters()
 
+  use mod_impurity, only: nimp_bg_density, radiation_function_linear
+
   implicit none
 
   ne_SI       = (r0_corr + alpha_e * rimp0_corr) * 1.d20 * central_density 
   Te_eV       = Te0/(EL_CHG*MU_ZERO*central_density*1.d20)       
   Te_corr_eV  = Te0_corr/(EL_CHG*MU_ZERO*central_density*1.d20)
 
+  frad_bg     = 0. 
+  dfrad_bg_dT = 0.
   ! --- Radiation from background impurity
   if (use_imp_adas .or. with_impurities) then  ! use open adas by default
-    frad_bg     = 0. 
-    dfrad_bg_dT = 0.
-
     do i_imp =1, n_adas
       if (i_imp == index_main_imp) cycle
-      r_imp_bg = nimp_bg(i_imp)/(1.d20 * central_density) ! Background impurity density in JOREK units     
+      r_imp_bg = nimp_bg_density(i_imp, psi_norm) / (1.d20 * central_density) ! Background impurity density in JOREK units     
       if (ne_SI > ne_SI_min .and. Te_eV > Te_eV_min .and. r_imp_bg > 0) then
         Lrad_imp_bg = 0.0
         dLrad_imp_bg_dT = 0.0
@@ -5775,7 +5776,7 @@ subroutine construct_radiation_parameters()
 
     end do
 
-  else
+  else if (sum(nimp_bg) > 1.d-16) then
 
     if ( trim(imp_type(1)) == 'Ar') then ! Hard-coded fitting exists for argon
       Arad_bg = 2.4d-31
